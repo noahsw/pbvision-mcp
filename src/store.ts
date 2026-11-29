@@ -73,6 +73,45 @@ export class RedisKV implements KV {
   }
 }
 
+/**
+ * Puts every key under a prefix, so this server can share a Redis database
+ * with another app (Upstash's free plan allows one database per account).
+ */
+export class PrefixedKV implements KV {
+  constructor(
+    private readonly inner: KV,
+    private readonly prefix: string,
+  ) {}
+  private k(key: string) {
+    return this.prefix + key;
+  }
+  get(key: string) {
+    return this.inner.get(this.k(key));
+  }
+  set(key: string, value: string, opts?: SetOptions) {
+    return this.inner.set(this.k(key), value, opts);
+  }
+  del(key: string) {
+    return this.inner.del(this.k(key));
+  }
+  take(key: string) {
+    return this.inner.take(this.k(key));
+  }
+  incr(key: string, ttlSeconds: number) {
+    return this.inner.incr(this.k(key), ttlSeconds);
+  }
+  delIfEquals(key: string, value: string) {
+    return this.inner.delIfEquals(this.k(key), value);
+  }
+}
+
+/** Default key prefix; REDIS_KEY_PREFIX overrides it (set it to an empty string for none). */
+export const DEFAULT_KEY_PREFIX = "pbvision-mcp:";
+
+export function keyPrefixFromEnv(env: Record<string, string | undefined> = process.env): string {
+  return env.REDIS_KEY_PREFIX ?? DEFAULT_KEY_PREFIX;
+}
+
 /** In-memory store for tests and local runs. */
 export class MemoryKV implements KV {
   private readonly data = new Map<string, { v: string; exp?: number }>();

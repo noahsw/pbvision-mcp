@@ -34,6 +34,8 @@ You'll do six things: deploy to Vercel, add Redis, register a Connected App with
 
 In the Vercel project, open **Storage → Create Database → Upstash for Redis** (the free plan is enough) and connect it to **Production only**. That adds `KV_REST_API_URL` and `KV_REST_API_TOKEN`. (`UPSTASH_REDIS_REST_URL` / `UPSTASH_REDIS_REST_TOKEN` also work.)
 
+Upstash's free plan allows only one database per account. If you already use it for another app, open **Storage**, pick that database, and connect it to this project instead of creating a new one. Every key this server writes starts with `pbvision-mcp:` (change it with `REDIS_KEY_PREFIX`), so it won't collide with the other app's keys.
+
 ### 3. Register a Connected App with PB Vision
 
 Registration is manual. Apply at [pb.vision/apps](https://pb.vision/apps) or email support@pb.vision with:

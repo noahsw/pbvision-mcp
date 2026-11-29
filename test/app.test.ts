@@ -6,7 +6,7 @@ import { decrypt, encrypt, verifyPkce } from "../src/crypto.js";
 import { filterGames, flattenLibrary } from "../src/mcp.js";
 import { redirectAllowed } from "../src/oauth.js";
 import { LIMITS } from "../src/ratelimit.js";
-import { MemoryKV } from "../src/store.js";
+import { keyPrefixFromEnv, MemoryKV, PrefixedKV } from "../src/store.js";
 import { PBV_API_BASE } from "../src/pbvision.js";
 import { fakePbv, fixtures, type FakePbv } from "./fakePbv.js";
 
@@ -549,6 +549,17 @@ describe("helpers", () => {
     expect(games).toHaveLength(1);
     expect(games[0]).toMatchObject({ videoId: "x1x1x1x1x1x1", sessionNum: 1, title: "x1x1x1x1x1x1", played_at: null, folder: null });
     expect(filterGames(games, { days: 30 }).total_matching).toBe(0); // undated games drop out of date filters
+  });
+
+  it("namespaces keys so a Redis database can be shared", async () => {
+    const inner = new MemoryKV();
+    const kv2 = new PrefixedKV(inner, keyPrefixFromEnv({}));
+    await kv2.set("at:x", "1");
+    expect(await kv2.get("at:x")).toBe("1");
+    expect(await inner.get("at:x")).toBeNull(); // another app's "at:" keys are untouched
+    expect(inner.keys()).toEqual(["pbvision-mcp:at:x"]);
+    expect(await kv2.take("at:x")).toBe("1");
+    expect(keyPrefixFromEnv({ REDIS_KEY_PREFIX: "" })).toBe("");
   });
 
   it("talks to the documented API base", () => {

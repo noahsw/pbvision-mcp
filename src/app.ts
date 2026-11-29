@@ -14,7 +14,7 @@ import {
   type OAuthDeps,
 } from "./oauth.js";
 import { rateLimit } from "./ratelimit.js";
-import { RedisKV, type KV } from "./store.js";
+import { keyPrefixFromEnv, PrefixedKV, RedisKV, type KV } from "./store.js";
 import { PbvClient } from "./pbvision.js";
 
 export interface AppDeps {
@@ -140,7 +140,7 @@ async function route(req: Request, deps: AppDeps): Promise<Response> {
 export async function handleFromEnv(req: Request): Promise<Response> {
   try {
     const config = loadConfig(process.env, req.url);
-    const kv = RedisKV.fromEnv(process.env);
+    const kv = new PrefixedKV(RedisKV.fromEnv(process.env), keyPrefixFromEnv(process.env));
     return await handle(req, { config, kv });
   } catch (err) {
     if (err instanceof ConfigError) return json({ error: "server_misconfigured", error_description: err.message }, 500);
